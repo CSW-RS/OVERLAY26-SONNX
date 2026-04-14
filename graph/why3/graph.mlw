@@ -1,0 +1,257 @@
+module Graph
+    use list.NumOcc
+    use list.Mem
+    use entities.TensorNode
+    use entities.ComputationNode
+    use entities.GraphTensor
+    use utils.Utils
+    use utils.GraphUtils
+
+    type graph = {
+            graph_inputs: list tensor_node;
+            graph_outputs: list tensor_node;
+            computation_nodes: list computation_node;
+            tensor_nodes: list tensor_node;
+        }
+    (* TensorNode have unique Ids *)
+    invariant {
+        let all_tensor_nodes_ids = get_tids graph_inputs graph_outputs tensor_nodes in
+        forall id:int. Mem.mem id all_tensor_nodes_ids -> NumOcc.num_occ id all_tensor_nodes_ids = 1
+    }
+    (* ComputationNode have unique Ids *)
+    invariant{
+        let all_computation_nodes_ids = get_ids computation_nodes in
+        forall id:int. Mem.mem id all_computation_nodes_ids -> NumOcc.num_occ id all_computation_nodes_ids = 1      
+    }
+    (* All inputs on ComputationNodes must be in graph_inputs or tensor_nodes *)
+    invariant {
+        let all_inputs_ids = get_tids graph_inputs Nil tensor_nodes in
+        check_inputs computation_nodes all_inputs_ids
+    }
+    (* All outputs on ComputationNodes must be in graph_outputs or tensor_nodes *)
+    invariant {
+        let all_outputs_ids = get_tids Nil graph_outputs tensor_nodes in
+        check_outputs computation_nodes all_outputs_ids
+    }
+    (* An TensorNode that is output of a computationNode belongs to exatly one computationNode *)
+    invariant {
+        let all_outputs_tids = get_outputs_tids computation_nodes in
+        forall tid:int. Mem.mem tid all_outputs_tids -> NumOcc.num_occ tid all_outputs_tids = 1
+    }
+    (* TensorNodes or are input of a Computation Node or an Output of a ComputationNode *)
+    invariant{
+        let all_tensors_ids = get_tids graph_inputs graph_outputs tensor_nodes in
+        let all_inputs_tids = get_inputs_tids computation_nodes in
+        let all_outputs_tids = get_outputs_tids computation_nodes in
+        forall tid:int. Mem.mem tid all_tensors_ids -> ((Mem.mem tid all_inputs_tids) \/ (Mem.mem tid all_outputs_tids))
+    }
+    (* All TensorNodes that are not input on an Computation Node are GraphOutputs. 
+       All graphoutputs are not inputs on computationNodes *)
+    invariant{
+        let all_tensors_ids = get_tids graph_inputs graph_outputs tensor_nodes in
+        let output_graphs_ids = TensorNode.get_ids graph_outputs in
+        let computation_nodes_inputs_ids = get_inputs_tids computation_nodes in
+        forall tid: int. Mem.mem tid all_tensors_ids ->
+            (not (Mem.mem tid computation_nodes_inputs_ids) <-> Mem.mem tid output_graphs_ids)
+    }
+    (* All TensorNodes that are not output on an Computation Node are GraphInputs. 
+       All graphinputs are not outputs on computationNodes *)
+    invariant{
+        let all_tensors_ids = get_tids graph_inputs graph_outputs tensor_nodes in
+        let input_graphs_ids = TensorNode.get_ids graph_inputs in
+        let computation_nodes_outputs_ids = get_outputs_tids computation_nodes in
+        forall tid: int. Mem.mem tid all_tensors_ids ->
+            (not (Mem.mem tid computation_nodes_outputs_ids) <-> Mem.mem tid input_graphs_ids)
+    }
+    (*Acyclicity*)
+    invariant {
+        forall c: computation_node. Mem.mem c computation_nodes -> 
+            not (has_cycle c graph_inputs graph_outputs computation_nodes)
+    }
+    (*Reachability*)
+    invariant{
+        forall c:computation_node. Mem.mem c computation_nodes -> 
+            (exists og: tensor_node. TensorNode.mem og graph_outputs /\ 
+            reach_outputGraph (C c) og graph_inputs graph_outputs computation_nodes)
+    }
+    invariant{
+        forall ig:tensor_node. Mem.mem ig graph_inputs -> (exists og: tensor_node. TensorNode.mem og graph_outputs /\ reach_outputGraph (T ig) og graph_inputs graph_outputs computation_nodes)
+    }
+    (* All inputGraph have tensors with value *)
+    invariant{
+        let graph_inputs_tensors = get_tensors graph_inputs in
+        forall t: tensor. Mem.mem t graph_inputs_tensors -> is_some t
+    }
+    by { graph_inputs = Nil; graph_outputs = Nil; computation_nodes = Nil; tensor_nodes = Nil }
+
+end
+
+
+module GraphExecution
+    use int.Int
+    use list.Map
+    use list.Append
+    use list.Length
+    use utils.Utils
+    use utils.GraphUtils
+    use entities.TensorNode
+    use entities.ComputationNode
+    use entities.GraphTensor
+    use operators.add.add.OPAddGraph
+    use operators.sigmoid.sigmoid.OPSigmoidGraph
+    use operators.matmul.matmul.OPMatmulGraph
+    use Graph
+
+    predicate not_computed (outputs: list tensor_node) =
+    forall tn: tensor_node. Mem.mem tn outputs -> is_none tn.value
+
+    predicate computed (inputs: list tensor_node) =
+    forall tn: tensor_node. Mem.mem tn inputs -> is_some tn.value
+
+    predicate contraints_compliance (c: computation_node) (inputs: list tensor)
+    =
+    match c.op with
+        | Add -> 
+            let t0 = get_tensor inputs 0 in
+            let t1 = get_tensor inputs 1 in
+            OPAddGraph.constraints t0 t1 /\ length inputs = 2
+        | Sigmoid ->
+            let t0 = get_tensor inputs 0 in
+            OPSigmoidGraph.constraints t0 /\ length inputs = 1
+        | Matmul ->
+            let t0 = get_tensor inputs 0 in
+            let t1 = get_tensor inputs 1 in
+            OPMatmulGraph.constraints t0 t1 /\ length inputs = 2
+        | _ -> False
+    end
+    
+    predicate is_executable (c: computation_node) (g: graph) =
+    let nodes_inputs = get_computation_node_inputs c g.graph_inputs g.tensor_nodes in
+    let nodes_outputs = get_computation_node_outputs c g.graph_outputs g.tensor_nodes in
+    let inputs = map (fun tn -> tn.value )(get_computation_node_inputs c g.graph_inputs g.tensor_nodes) in
+    ComputationNode.mem c g.computation_nodes /\
+    computed nodes_inputs /\
+    not_computed nodes_outputs /\
+    contraints_compliance c inputs
+
+    function operator_function (c: computation_node) (inputs: list tensor) : list tensor
+    =
+    match c.op with
+        | Add -> 
+            let t0 = get_tensor inputs 0 in
+            let t1 = get_tensor inputs 1 in
+            Cons (OPAddGraph.add_graph t0 t1) Nil
+        | Sigmoid ->
+            let t0 = get_tensor inputs 0 in
+            Cons (OPSigmoidGraph.sigmoid t0) Nil
+        | Matmul ->
+            let t0 = get_tensor inputs 0 in
+            let t1 = get_tensor inputs 1 in
+            Cons (OPMatmulGraph.matmul t0 t1) Nil
+        | _ -> Nil
+    end
+
+    function zip_outputs_tensors_with_tensors_nodes (outputs: list tensor) (output_tns: list tensor_node) : list tensor_node =
+    match outputs, output_tns with
+        | Cons h1 t1, Cons h2 t2 -> Cons { TensorNode.id = h2.TensorNode.id; value = h1 } (zip_outputs_tensors_with_tensors_nodes t1 t2)
+        | _, _ -> Nil
+    end
+
+    function update_tensor (new_tensor: tensor_node) (tns: list tensor_node) : list tensor_node =
+    match tns with
+        | Nil -> Nil
+        | Cons h t -> 
+            if TensorNode.equal new_tensor h then
+                Cons new_tensor t
+            else
+                Cons h (update_tensor new_tensor t)
+        end
+
+    let rec lemma update_tensor_preservation (new_tensor: tensor_node) (tns: list tensor_node)
+    ensures { TensorNode.get_ids (update_tensor new_tensor tns) = TensorNode.get_ids tns }
+    =
+        match tns with
+        | Nil -> ()
+        | Cons h t ->
+            if TensorNode.equal new_tensor h then
+                ()
+            else                
+                update_tensor_preservation new_tensor t
+        end
+
+    function update_tensors_lists (new_tensors: list tensor_node) (tensors: list tensor_node) : list tensor_node =
+    match new_tensors with
+        | Nil -> tensors
+        | Cons h t -> update_tensors_lists t (update_tensor h tensors)
+    end
+
+    let rec lemma update_tensor_lists_preservation (new_tensors: list tensor_node) (tensors: list tensor_node)
+    ensures { TensorNode.get_ids (update_tensors_lists new_tensors tensors) = TensorNode.get_ids tensors }
+    =
+        match new_tensors with
+        | Nil -> ()
+        | Cons h t -> 
+            update_tensor_preservation h tensors;
+            update_tensor_lists_preservation t (update_tensor h tensors)
+        end
+
+    let lemma edge_preservation (v v1: vertex) (graph_inputs go1 go2: list tensor_node) (computation_nodes: list computation_node)
+        requires { TensorNode.get_ids go1 = TensorNode.get_ids go2 }
+        ensures  { edge v v1 graph_inputs go1 computation_nodes <-> edge v v1 graph_inputs go2 computation_nodes }
+    =
+        TensorNode.mem_equivalence go1 go2
+
+    let rec lemma path_preservation (v: vertex) (l: list vertex) (v1: vertex) 
+        (graph_inputs go1 go2: list tensor_node) (computation_nodes: list computation_node)
+        requires { TensorNode.get_ids go1 = TensorNode.get_ids go2 }
+        requires { path v l v1 graph_inputs go1 computation_nodes }
+        ensures  { path v l v1 graph_inputs go2 computation_nodes }
+        variant  { l }
+    =
+        match l with
+        | Nil -> ()
+        | Cons _ rest ->
+            let y = match rest with
+                    | Nil -> v1
+                    | Cons h _ -> h
+                    end
+            in
+            assert { edge v y graph_inputs go1 computation_nodes };
+            assert { path y rest v1 graph_inputs go1 computation_nodes };
+            path_preservation y rest v1 graph_inputs go1 go2 computation_nodes
+        end
+
+    let ghost function execute (c: computation_node) (g: graph) : graph
+    requires { is_executable c g }
+    =
+    let inputs = map (fun tn -> tn.value) (get_computation_node_inputs c g.graph_inputs g.tensor_nodes) in
+    let outputs = operator_function c inputs in
+    let get_operators_output_tensors = get_computation_node_outputs c g.graph_outputs g.tensor_nodes in
+    let updated_output_tensors = zip_outputs_tensors_with_tensors_nodes outputs get_operators_output_tensors in
+    let tensor_nodes = update_tensors_lists updated_output_tensors g.tensor_nodes in
+    let graph_outputs = update_tensors_lists updated_output_tensors g.graph_outputs in
+    {
+        graph_inputs = g.graph_inputs;
+        graph_outputs = graph_outputs;
+        computation_nodes = g.computation_nodes;
+        tensor_nodes = tensor_nodes;
+    }
+
+    inductive stepind (g g': graph) =
+    | Execute_op:
+        forall c: computation_node, g: graph, g': graph.
+            is_executable c g ->
+            g' = execute c g ->
+            stepind g g'
+
+    inductive steps (g g': graph) =
+    | Steps_Base: 
+        forall g: graph.
+            steps g g
+    | Steps_Transitive:
+        forall g1 g2 g3: graph.
+            stepind g1 g2 ->
+            steps g2 g3 ->
+            steps g1 g3
+    
+end

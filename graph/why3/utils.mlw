@@ -1,0 +1,102 @@
+module Utils
+    use int.Int
+    use list.List
+    use list.Length
+    use list.Append
+    use list.FoldLeft
+    use list.FoldRight
+    use list.Map
+    use entities.TensorNode
+    use entities.ComputationNode
+    use entities.GraphTensor
+
+    function concat (l: list (list 'a)) : list 'a
+    = fold_right (++) l Nil
+
+    function filter (p: 'a -> bool) (l: list 'a) : list 'a
+    = fold_right (fun x acc -> if p x then Cons x acc else acc) l Nil
+
+    function get_tids (graph_inputs graph_outputs tensor_nodes: list tensor_node) : list int
+    =
+    TensorNode.get_ids graph_inputs ++ TensorNode.get_ids graph_outputs ++ TensorNode.get_ids tensor_nodes
+
+    function check_op (l: list int) (tids: list int) : bool =
+    fold_left (fun acc x -> acc /\ Mem.mem x tids) True l
+
+    function check_inputs (ops: list computation_node) (nodes_ids: list int) : bool =
+    fold_left (fun acc op -> acc /\ check_op op.inputs nodes_ids) True ops
+
+    function check_outputs (ops: list computation_node) (nodes_ids: list int) : bool =
+    fold_left (fun acc op -> acc /\ check_op op.outputs nodes_ids) True ops
+
+    function get_outputs_tids (ops: list computation_node) : list int =
+    concat (map (fun op -> op.outputs) ops)
+    
+    function get_inputs_tids (ops: list computation_node) : list int =
+    concat (map (fun op -> op.inputs) ops)
+
+    function get_tensors (l : list tensor_node) : list tensor =
+    map (fun tn -> tn.value) l
+
+    let rec ghost function get_tensor (l : list tensor) (pos: int) : tensor
+    requires { 0 <= pos < length l }
+    variant { l }
+    =
+    match l with
+        | Nil -> absurd
+        | Cons h t -> if pos = 0 then h else get_tensor t (pos - 1)
+    end
+
+    function catch_tensors (tids: list int) (possible_inputs: list tensor_node) : list tensor_node =
+    concat (map (fun tid -> (filter (fun tn -> tn.TensorNode.id = tid) possible_inputs)) tids )
+
+    function get_computation_node_inputs (c: computation_node) (graph_inputs tensor_nodes : list tensor_node) : list tensor_node =
+    let input_tids = c.inputs in
+    let possible_inputs = graph_inputs ++ tensor_nodes in
+    let inputs = catch_tensors input_tids possible_inputs in
+    inputs
+
+    function get_computation_node_outputs (c: computation_node) (graph_outputs tensor_nodes : list tensor_node) : list tensor_node =
+    let output_tids = c.outputs in
+    let possible_outputs = graph_outputs ++ tensor_nodes in
+    let outputs = catch_tensors output_tids possible_outputs in
+    outputs
+
+end
+
+module GraphUtils
+    use list.Mem
+    use entities.TensorNode
+    use entities.ComputationNode
+
+    type vertex =
+        | T tensor_node
+        | C computation_node
+
+    predicate operator_edge (c1: computation_node) (c2: computation_node) =
+        exists tid: int. Mem.mem tid c1.outputs /\ Mem.mem tid c2.inputs
+
+
+    predicate edge (v v1: vertex) (graph_inputs graph_outputs: list tensor_node) (computation_nodes: list computation_node) =
+    match v, v1 with
+        | T t, C c -> Mem.mem t graph_inputs /\ Mem.mem c computation_nodes /\ Mem.mem t.TensorNode.id c.inputs
+        | C c1, C c2 -> Mem.mem c1 computation_nodes /\ Mem.mem c2 computation_nodes /\ operator_edge c1 c2
+        | C c, T t -> Mem.mem c computation_nodes /\ TensorNode.mem t graph_outputs /\ Mem.mem t.TensorNode.id c.outputs
+        | _, _ -> false
+    end
+
+    inductive path (v: vertex) (l: list (vertex)) (v1: vertex) (graph_inputs graph_outputs: list tensor_node) (computation_nodes: list computation_node) =
+    | Path_empty:
+        forall x: vertex, graph_inputs graph_outputs: list tensor_node, computation_nodes: list computation_node. 
+        path x Nil x graph_inputs graph_outputs computation_nodes
+    | Path_cons:
+        forall x y z: vertex, l: list (vertex), graph_inputs graph_outputs: list tensor_node, computation_nodes: list computation_node.
+        edge x y graph_inputs graph_outputs computation_nodes -> path y l z graph_inputs graph_outputs computation_nodes -> path x (Cons x l) z graph_inputs graph_outputs computation_nodes
+
+    predicate has_cycle (c: computation_node) (graph_inputs graph_outputs: list tensor_node) (computation_nodes: list computation_node) =
+        exists l: list (vertex). l <> Nil /\ path (C c) l (C c) graph_inputs graph_outputs computation_nodes
+
+    predicate reach_outputGraph (v: vertex) (t: tensor_node) (graph_inputs graph_outputs: list tensor_node) (computation_nodes: list computation_node) =
+        exists l: list (vertex). l <> Nil /\ TensorNode.mem t graph_outputs /\ path v l (T t) graph_inputs graph_outputs computation_nodes
+
+end

@@ -1,0 +1,119 @@
+module Entity
+    use export list.List
+    use list.Map
+
+    type t
+    function get_id (x: t) : int
+
+    function get_ids (es: list (t)) : list int
+    = map get_id es
+
+    predicate equal (e1 e2: t) =
+        get_id e1 = get_id e2
+
+    predicate mem (e: t) (es: list (t)) =
+        match es with
+        | Nil -> false
+        | Cons e' es -> equal e e' \/ mem e es
+        end
+    
+    predicate equal_list (es1 es2: list (t)) =
+        match es1, es2 with
+        | Nil , Nil -> true
+        | Cons e1 e1s, Cons e2 es2 -> equal e1 e2 /\ equal_list e1s es2
+        | _ , _ -> false
+        end
+
+    let rec lemma mem_equivalence (l1 l2: list (t))
+    requires { get_ids l1 = get_ids l2 }
+    ensures { forall e: t. mem e l1 <-> mem e l2 }
+    =
+    match l1, l2 with
+    | Nil, Nil -> ()
+    | Cons _ l1s, Cons _ l2s -> mem_equivalence l1s l2s
+    | _ , _ -> ()
+    end
+
+end
+
+module AgrupingTensors
+    use tensor.Tensor
+
+    type tensor_int = tensor int
+    type tensor_real = tensor real
+
+    type agruping_tensor = I tensor_int | R tensor_real
+
+end
+
+module GraphTensor
+    use option.Option
+    use AgrupingTensors
+
+    type tensor = option agruping_tensor
+
+    predicate is_some (t: tensor) =
+        match t with
+        | Some _ -> true
+        | None -> false
+        end
+
+    predicate is_none (t: tensor) =
+        match t with
+        | Some _ -> false
+        | None -> true
+        end
+
+end
+
+
+module TensorNode
+    use GraphTensor
+
+    type tensor_node = {
+        id: int;
+        value: tensor; 
+    }
+
+    clone export Entity with
+    type t = tensor_node,
+    function get_id = id
+
+end
+
+module ComputationNode
+    use int.Int
+    use TensorNode
+    use list.Length
+
+    type operator = Add | Matmul | Sigmoid
+
+    function n_inputs (op: operator) : int =
+        match op with
+        | Add -> 2
+        | Matmul -> 2
+        | Sigmoid -> 1
+        end
+    
+    function n_outputs (op: operator) : int =
+        match op with
+        | Add -> 1
+        | Matmul -> 1
+        | Sigmoid -> 1
+        end
+    
+    type computation_node = {
+        id: int;
+        inputs: list int;
+        outputs: list int;
+        op : operator;
+    }
+    invariant { length inputs = n_inputs op /\ length outputs = n_outputs op }
+    by 
+    { id = 0; inputs = (Cons 0 (Cons 1 Nil)); outputs = Cons 0 Nil; op = Add }
+
+    clone export Entity with
+    type t = computation_node,
+    function get_id = id
+
+end

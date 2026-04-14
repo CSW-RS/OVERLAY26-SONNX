@@ -1,0 +1,31 @@
+module OPAddGraph
+    use option.Option
+    use tensor.Tensor
+    use entities.AgrupingTensors
+    use entities.GraphTensor
+    use operators.add.formal.add.OPAdd
+
+    predicate constraints (a b : tensor)
+    = 
+    match a,b with
+        | Some a , Some b -> 
+            match a, b with
+                | R x, R y -> x ~= y
+                | _ -> false
+            end
+        | _, _ -> false
+    end
+    
+    let ghost function add_graph (a b : tensor) : tensor
+    requires { constraints a b }
+    =
+    match a,b with
+        | Some a, Some b ->
+            match a, b with
+            | R x, R y -> Some (R (OPAdd.add x y))
+            | _ -> absurd
+            end
+        | _, _ -> absurd
+    end
+
+end

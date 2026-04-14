@@ -1,0 +1,21 @@
+module OPSigmoidGraph
+    use option.Option
+    use entities.GraphTensor
+    use entities.AgrupingTensors
+    use operators.sigmoid.formal.sigmoid.OPSigmoid
+
+    predicate constraints (x: tensor) =
+        match x with
+        | Some (R _) -> true
+        | _ -> false
+        end
+
+    let ghost function sigmoid (x: tensor) : tensor
+    requires { constraints x }
+    =
+    match x with
+    | Some (R x_real) -> Some (R (OPSigmoid.sigmoid x_real))
+    | _ -> None
+    end
+
+end

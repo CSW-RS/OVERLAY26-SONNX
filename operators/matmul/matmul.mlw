@@ -1,0 +1,27 @@
+module OPMatmulGraph
+    use option.Option
+    use list.Length
+    use std.Int
+    use tensor.Tensor
+    use entities.AgrupingTensors
+    use entities.GraphTensor
+    use operators.matmul.formal.matmul.OPMatmul
+ 
+    predicate constraints (a: tensor) (b: tensor) =
+        match a, b with
+        | Some (R a_real), Some (R b_real) ->
+            a_real.background = b_real.background /\
+            length a_real.dims = length b_real.dims = 2 /\
+            get_dim a_real.dims 1 = get_dim b_real.dims 0
+        | _ -> False
+        end
+ 
+    let ghost function matmul (a: tensor) (b: tensor) : tensor
+    requires { constraints a b }
+    =
+    match a, b with
+    | Some (R a_real), Some (R b_real) -> Some (R (OPMatmul.matmul a_real b_real))
+    | _ -> None
+    end
+ 
+end
