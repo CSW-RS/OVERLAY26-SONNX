@@ -1,7 +1,7 @@
 module OPSigmoidGraph
     use option.Option
     use entities.GraphTensor
-    use entities.AgrupingTensors
+    use entities.WrapperTensor
     use operators.sigmoid.formal.sigmoid.OPSigmoid
 
     predicate constraints (x: tensor) =

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE why3session PUBLIC "-//Why3//proof session v5//EN"
+"https://www.why3.org/why3session.dtd">
+<why3session shape_version="6">
+<prover id="0" name="Z3" version="4.13.4" timelimit="1" steplimit="0" memlimit="1000"/>
+<prover id="1" name="Alt-Ergo" version="2.6.2" timelimit="1" steplimit="0" memlimit="1000"/>
+<prover id="2" name="CVC5" version="1.2.1" timelimit="1" steplimit="0" memlimit="1000"/>
+<file format="whyml" proved="true">
+<path name=".."/><path name="utils.mlw"/>
+<theory name="Utils" proved="true">
+ <goal name="concat_unfold" proved="true">
+ <proof prover="0"><result status="valid" time="0.031899" steps="75370"/></proof>
+ </goal>
+ <goal name="empty_filter&#39;vc" expl="VC for empty_filter" proved="true">
+ <proof prover="2"><result status="valid" time="1.429961" steps="97047"/></proof>
+ </goal>
+ <goal name="singleton_filter&#39;vc" expl="VC for singleton_filter" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="singleton_filter&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="1"><result status="valid" time="0.467438" steps="33988"/></proof>
+  </goal>
+  <goal name="singleton_filter&#39;vc.1" expl="assertion" proved="true">
+  <proof prover="1"><result status="valid" time="0.039937" steps="1224"/></proof>
+  </goal>
+  <goal name="singleton_filter&#39;vc.2" expl="variant decrease" proved="true">
+  <proof prover="0"><result status="valid" time="0.007996" steps="17365"/></proof>
+  </goal>
+  <goal name="singleton_filter&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0"><result status="valid" time="0.000001" steps="5988"/></proof>
+  </goal>
+  <goal name="singleton_filter&#39;vc.4" expl="precondition" proved="true">
+  <transf name="split_vc" proved="true" >
+   <goal name="singleton_filter&#39;vc.4.0" expl="precondition" proved="true">
+   <transf name="compute_in_goal" proved="true" >
+    <goal name="singleton_filter&#39;vc.4.0.0" expl="precondition" proved="true">
+    <proof prover="2"><result status="valid" time="0.239159" steps="39502"/></proof>
+    </goal>
+   </transf>
+   </goal>
+  </transf>
+  </goal>
+  <goal name="singleton_filter&#39;vc.5" expl="unreachable point" proved="true">
+  <proof prover="0"><result status="valid" time="0.037874" steps="92452"/></proof>
+  </goal>
+  <goal name="singleton_filter&#39;vc.6" expl="postcondition" proved="true">
+  <proof prover="2"><result status="valid" time="0.569339" steps="80349"/></proof>
+  </goal>
+ </transf>
+ </goal>
+ <goal name="concat_length&#39;vc" expl="VC for concat_length" proved="true">
+ <proof prover="2"><result status="valid" time="0.218191" steps="34360"/></proof>
+ </goal>
+ <goal name="map_length&#39;vc" expl="VC for map_length" proved="true">
+ <proof prover="2"><result status="valid" time="0.076545" steps="16109"/></proof>
+ </goal>
+ <goal name="check_op_equiv&#39;vc" expl="VC for check_op_equiv" proved="true">
+ <proof prover="2"><result status="valid" time="0.159896" steps="19646"/></proof>
+ </goal>
+ <goal name="check_inputs_spec&#39;vc" expl="VC for check_inputs_spec" proved="true">
+ <proof prover="2"><result status="valid" time="0.095794" steps="13581"/></proof>
+ </goal>
+ <goal name="check_outputs_spec&#39;vc" expl="VC for check_outputs_spec" proved="true">
+ <proof prover="2"><result status="valid" time="0.092955" steps="13805"/></proof>
+ </goal>
+ <goal name="get_tensor&#39;vc" expl="VC for get_tensor" proved="true">
+ <proof prover="0"><result status="valid" time="0.026866" steps="211574"/></proof>
+ </goal>
+ <goal name="catch_tensors_length&#39;vc" expl="VC for catch_tensors_length" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="catch_tensors_length&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="0"><result status="valid" time="0.039760" steps="100833"/></proof>
+  </goal>
+  <goal name="catch_tensors_length&#39;vc.1" expl="precondition" proved="true">
+  <proof prover="0"><result status="valid" time="0.020834" steps="76775"/></proof>
+  </goal>
+  <goal name="catch_tensors_length&#39;vc.2" expl="variant decrease" proved="true">
+  <proof prover="0"><result status="valid" time="0.006709" steps="22104"/></proof>
+  </goal>
+  <goal name="catch_tensors_length&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="0"><result status="valid" time="0.007692" steps="89077"/></proof>
+  </goal>
+  <goal name="catch_tensors_length&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="0"><result status="valid" time="0.023794" steps="89075"/></proof>
+  </goal>
+  <goal name="catch_tensors_length&#39;vc.5" expl="postcondition" proved="true">
+  <transf name="split_vc" proved="true" >
+   <goal name="catch_tensors_length&#39;vc.5.0" expl="postcondition" proved="true">
+   <proof prover="0"><result status="valid" time="0.024730" steps="100495"/></proof>
+   </goal>
+   <goal name="catch_tensors_length&#39;vc.5.1" expl="postcondition" proved="true">
+   <proof prover="2" timelimit="30" memlimit="4000"><result status="valid" time="10.807627" steps="202038"/></proof>
+   </goal>
+  </transf>
+  </goal>
+ </transf>
+ </goal>
+</theory>
+</file>
+</why3session>

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE why3session PUBLIC "-//Why3//proof session v5//EN"
+"https://www.why3.org/why3session.dtd">
+<why3session shape_version="6">
+<prover id="0" name="CVC4" version="1.8" timelimit="86400" steplimit="0" memlimit="4000"/>
+<prover id="1" name="Alt-Ergo" version="2.6.2" timelimit="1" steplimit="0" memlimit="1000"/>
+<prover id="2" name="CVC5" version="1.2.1" timelimit="1" steplimit="0" memlimit="1000"/>
+<prover id="3" name="Z3" version="4.13.4" timelimit="1" steplimit="0" memlimit="1000"/>
+<file format="whyml" proved="true">
+<path name=".."/><path name="graph.mlw"/>
+<theory name="Graph" proved="true">
+ <goal name="graph&#39;vc" expl="VC for graph" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="graph&#39;vc.0" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.020081" steps="106389"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.1" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.034433" steps="105415"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.2" expl="type invariant" proved="true">
+  <proof prover="2"><result status="valid" time="0.158832" steps="17198"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.3" expl="type invariant" proved="true">
+  <proof prover="2"><result status="valid" time="0.157554" steps="17210"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.4" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.057994" steps="140256"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.5" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.038323" steps="122706"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.6" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.028041" steps="124479"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.7" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.028296" steps="125104"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.8" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.027727" steps="122309"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.9" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.022224" steps="123095"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.10" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.020742" steps="115524"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.11" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.029904" steps="120417"/></proof>
+  </goal>
+  <goal name="graph&#39;vc.12" expl="type invariant" proved="true">
+  <proof prover="3"><result status="valid" time="0.083393" steps="163080"/></proof>
+  </goal>
+ </transf>
+ </goal>
+</theory>
+<theory name="GraphExecution" proved="true">
+ <goal name="op_exec&#39;vc" expl="VC for op_exec" proved="true">
+ <proof prover="2"><result status="valid" time="0.290961" steps="26925"/></proof>
+ </goal>
+ <goal name="update_tensor_preservation&#39;vc" expl="VC for update_tensor_preservation" proved="true">
+ <proof prover="1"><result status="valid" time="0.033808" steps="625"/></proof>
+ </goal>
+ <goal name="update_tensors_preservation&#39;vc" expl="VC for update_tensors_preservation" proved="true">
+ <proof prover="2"><result status="valid" time="0.167591" steps="19229"/></proof>
+ </goal>
+ <goal name="edge_preservation&#39;vc" expl="VC for edge_preservation" proved="true">
+ <proof prover="3"><result status="valid" time="0.526815" steps="516651"/></proof>
+ </goal>
+ <goal name="path_preservation&#39;vc" expl="VC for path_preservation" proved="true">
+ <proof prover="2"><result status="valid" time="0.245200" steps="24913"/></proof>
+ </goal>
+ <goal name="execute&#39;vc" expl="VC for execute" proved="true">
+ <transf name="split_vc" proved="true" >
+  <goal name="execute&#39;vc.0" expl="precondition" proved="true">
+  <proof prover="3"><result status="valid" time="0.060338" steps="170553"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.1" expl="precondition" proved="true">
+  <transf name="inline_goal" proved="true" >
+   <goal name="execute&#39;vc.1.0" expl="precondition" proved="true">
+   <transf name="split_all_full" proved="true" >
+    <goal name="execute&#39;vc.1.0.0" expl="precondition" proved="true">
+    <proof prover="0" timelimit="30"><result status="valid" time="12.297750" steps="831880"/></proof>
+    </goal>
+   </transf>
+   </goal>
+  </transf>
+  </goal>
+  <goal name="execute&#39;vc.2" expl="precondition" proved="true">
+  <proof prover="3"><result status="valid" time="0.070521" steps="311837"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.3" expl="precondition" proved="true">
+  <proof prover="3"><result status="valid" time="0.045501" steps="232988"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.4" expl="precondition" proved="true">
+  <proof prover="3"><result status="valid" time="0.031640" steps="241548"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.5" expl="precondition" proved="true">
+  <proof prover="3"><result status="valid" time="0.029392" steps="246595"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.6" expl="precondition" proved="true">
+  <proof prover="3"><result status="valid" time="0.054540" steps="285214"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.7" expl="precondition" proved="true">
+  <proof prover="3"><result status="valid" time="1.166293" steps="1345285"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.8" expl="precondition" proved="true">
+  <proof prover="2"><result status="valid" time="0.502458" steps="38800"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.9" expl="precondition" proved="true">
+  <proof prover="2"><result status="valid" time="0.485077" steps="38934"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.10" expl="precondition" proved="true">
+  <proof prover="2"><result status="valid" time="0.952546" steps="63008"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.11" expl="precondition" proved="true">
+  <transf name="split_vc" proved="true" >
+   <goal name="execute&#39;vc.11.0" expl="precondition" proved="true">
+   <transf name="inline_goal" proved="true" >
+    <goal name="execute&#39;vc.11.0.0" expl="precondition" proved="true">
+    <transf name="split_all_full" proved="true" >
+     <goal name="execute&#39;vc.11.0.0.0" expl="precondition" proved="true">
+     <proof prover="2"><result status="valid" time="0.832586" steps="65901"/></proof>
+     </goal>
+    </transf>
+    </goal>
+   </transf>
+   </goal>
+  </transf>
+  </goal>
+  <goal name="execute&#39;vc.12" expl="precondition" proved="true">
+  <transf name="split_vc" proved="true" >
+   <goal name="execute&#39;vc.12.0" expl="precondition" proved="true">
+   <proof prover="0" timelimit="5" memlimit="2000"><result status="valid" time="2.741580" steps="139142"/></proof>
+   </goal>
+  </transf>
+  </goal>
+  <goal name="execute&#39;vc.13" expl="precondition" proved="true">
+  <proof prover="3"><result status="valid" time="0.059293" steps="319658"/></proof>
+  </goal>
+  <goal name="execute&#39;vc.14" expl="precondition" proved="true">
+  <transf name="split_vc" proved="true" >
+   <goal name="execute&#39;vc.14.0" expl="precondition" proved="true">
+   <transf name="inline_goal" proved="true" >
+    <goal name="execute&#39;vc.14.0.0" expl="precondition" proved="true">
+    <transf name="split_all_full" proved="true" >
+     <goal name="execute&#39;vc.14.0.0.0" expl="precondition" proved="true">
+     <proof prover="0" memlimit="16000"><result status="valid" time="56.058961" steps="5337930"/></proof>
+     </goal>
+    </transf>
+    </goal>
+   </transf>
+   </goal>
+  </transf>
+  </goal>
+ </transf>
+ </goal>
+</theory>
+</file>
+</why3session>

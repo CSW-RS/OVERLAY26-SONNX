@@ -36,21 +36,21 @@ module Entity
 
 end
 
-module AgrupingTensors
+module WrapperTensor
     use tensor.Tensor
 
     type tensor_int = tensor int
     type tensor_real = tensor real
 
-    type agruping_tensor = I tensor_int | R tensor_real
+    type wrapper_tensor = I tensor_int | R tensor_real
 
 end
 
 module GraphTensor
     use option.Option
-    use AgrupingTensors
+    use WrapperTensor
 
-    type tensor = option agruping_tensor
+    type tensor = option wrapper_tensor
 
     predicate is_some (t: tensor) =
         match t with

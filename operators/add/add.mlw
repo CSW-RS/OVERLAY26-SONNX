@@ -1,7 +1,7 @@
 module OPAddGraph
     use option.Option
     use tensor.Tensor
-    use entities.AgrupingTensors
+    use entities.WrapperTensor
     use entities.GraphTensor
     use operators.add.formal.add.OPAdd
 

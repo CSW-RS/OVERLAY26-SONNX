@@ -3,7 +3,7 @@ module OPMatmulGraph
     use list.Length
     use std.Int
     use tensor.Tensor
-    use entities.AgrupingTensors
+    use entities.WrapperTensor
     use entities.GraphTensor
     use operators.matmul.formal.matmul.OPMatmul
  

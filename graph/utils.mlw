@@ -6,6 +6,7 @@ module Utils
     use list.FoldLeft
     use list.FoldRight
     use list.Map
+    use list.NumOcc
     use entities.TensorNode
     use entities.ComputationNode
     use entities.GraphTensor
@@ -13,21 +14,115 @@ module Utils
     function concat (l: list (list 'a)) : list 'a
     = fold_right (++) l Nil
 
+    lemma concat_unfold:
+        forall f: 'a -> list 'b, x: 'a, xs: list 'a.
+            concat (Cons (f x) (map f xs)) = f x ++ concat (map f xs)
+
     function filter (p: 'a -> bool) (l: list 'a) : list 'a
     = fold_right (fun x acc -> if p x then Cons x acc else acc) l Nil
+
+    let rec lemma empty_filter (tid: int) (l: list tensor_node)
+    requires { not (Mem.mem tid (TensorNode.get_ids l)) }
+    ensures { length (filter (fun tn -> tn.TensorNode.id = tid) l) = 0 }
+    variant { l }
+    =
+    match l with
+        | Nil -> ()
+        | Cons _ t -> empty_filter tid t
+    end
+
+    let rec lemma singleton_filter (tid: int) (l: list tensor_node)
+    requires { Mem.mem tid (TensorNode.get_ids l ) }
+    requires { let all_tensor_nodes_ids = TensorNode.get_ids l in
+               forall id:int. Mem.mem id all_tensor_nodes_ids -> NumOcc.num_occ id all_tensor_nodes_ids = 1
+               }
+    ensures { length (filter (fun tn -> tn.TensorNode.id = tid) l) = 1 }
+    variant { l }
+    =
+    match l with
+        | Cons h t ->
+            if h.TensorNode.id = tid then begin
+                empty_filter tid t;
+            end else begin
+                assert { Mem.mem tid (TensorNode.get_ids t) };
+                singleton_filter tid t
+            end
+    end
+
+    let rec lemma concat_length (l: list (list 'a))
+    ensures { length (concat l) = fold_right (fun x acc -> length x + acc) l 0 }
+    variant { l }
+    =
+    match l with
+        | Nil -> ()
+        | Cons h t ->
+            concat_length t;
+            assert { concat l = h ++ concat t };
+            assert { length (h ++ concat t) = length h + length (concat t) }
+    end
+
+    let rec lemma map_length (f: 'a -> 'b) (l: list 'a)
+        ensures { length (map f l) = length l }
+        variant { l }
+    =
+    match l with
+    | Nil -> ()
+    | Cons _ t -> map_length f t
+    end
 
     function get_tids (graph_inputs graph_outputs tensor_nodes: list tensor_node) : list int
     =
     TensorNode.get_ids graph_inputs ++ TensorNode.get_ids graph_outputs ++ TensorNode.get_ids tensor_nodes
 
-    function check_op (l: list int) (tids: list int) : bool =
-    fold_left (fun acc x -> acc /\ Mem.mem x tids) True l
+    function check_op (l:list int) (tids: list int) : bool =
+    match l with
+    | Nil -> True
+    | Cons h t -> Mem.mem h tids /\ check_op t tids
+    end
+
+    let rec lemma check_op_equiv (l: list int) (tids: list int)
+    ensures { (forall id:int. Mem.mem id l -> Mem.mem id tids) <-> (check_op l tids) }
+    variant { l }
+    =
+    match l with
+    | Nil -> ()
+    | Cons _ t ->
+        check_op_equiv t tids
+    end
 
     function check_inputs (ops: list computation_node) (nodes_ids: list int) : bool =
-    fold_left (fun acc op -> acc /\ check_op op.inputs nodes_ids) True ops
+    match ops with
+    | Nil -> True
+    | Cons h t -> check_op h.inputs nodes_ids /\ check_inputs t nodes_ids
+    end
+
+    let rec lemma check_inputs_spec (ops: list computation_node) (nodes_ids: list int)
+    requires { check_inputs ops nodes_ids }
+    ensures { forall op: computation_node. Mem.mem op ops -> (forall id:int. Mem.mem id op.inputs -> Mem.mem id nodes_ids) }
+    =
+    match ops with
+    | Nil -> ()
+    | Cons h t ->
+        check_op_equiv h.inputs nodes_ids;
+        check_inputs_spec t nodes_ids;
+    end
 
     function check_outputs (ops: list computation_node) (nodes_ids: list int) : bool =
-    fold_left (fun acc op -> acc /\ check_op op.outputs nodes_ids) True ops
+    match ops with
+    | Nil -> True
+    | Cons h t -> check_op h.outputs nodes_ids /\ check_outputs t nodes_ids
+    end
+
+    let rec lemma check_outputs_spec (ops: list computation_node) (nodes_ids: list int)
+    requires { check_outputs ops nodes_ids }
+    ensures { forall op: computation_node. Mem.mem op ops -> (forall id:int. Mem.mem id op.outputs -> Mem.mem id nodes_ids) }
+    =
+    match ops with
+    | Nil -> ()
+    | Cons h t ->
+        check_op_equiv h.outputs nodes_ids;
+        check_outputs_spec t nodes_ids;
+    end
 
     function get_outputs_tids (ops: list computation_node) : list int =
     concat (map (fun op -> op.outputs) ops)
@@ -49,6 +144,20 @@ module Utils
 
     function catch_tensors (tids: list int) (possible_inputs: list tensor_node) : list tensor_node =
     concat (map (fun tid -> (filter (fun tn -> tn.TensorNode.id = tid) possible_inputs)) tids )
+
+    let rec lemma catch_tensors_length (tids: list int) (possible_inputs: list tensor_node)
+    requires { forall tid: int. Mem.mem tid tids -> Mem.mem tid (TensorNode.get_ids possible_inputs) }
+    requires { let all_tensor_nodes_ids = TensorNode.get_ids possible_inputs in
+               forall id:int. Mem.mem id all_tensor_nodes_ids -> NumOcc.num_occ id all_tensor_nodes_ids = 1 }
+    ensures { length tids = length (catch_tensors tids possible_inputs) }
+    variant { tids }
+    =
+    match tids with
+    | Nil -> ()
+    | Cons tid rest ->
+        singleton_filter tid possible_inputs;
+        catch_tensors_length rest possible_inputs;
+    end
 
     function get_computation_node_inputs (c: computation_node) (graph_inputs tensor_nodes : list tensor_node) : list tensor_node =
     let input_tids = c.inputs in
